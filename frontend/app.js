@@ -109,8 +109,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function initEventListeners() {
     // Sidebar toggle (mobile/desktop)
-    toggleSidebarBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
-    closeSidebarBtn.addEventListener('click', () => sidebar.classList.remove('open'));
+    const scrim = document.getElementById('sidebarScrim');
+    const closeSidebar = () => {
+        sidebar.classList.remove('open');
+        sidebar.classList.add('collapsed');
+        toggleSidebarBtn.focus();
+    };
+    toggleSidebarBtn.addEventListener('click', () => {
+        if (innerWidth <= 768) {
+            if (sidebar.classList.contains('open')) closeSidebar();
+            else {
+                sidebar.classList.add('open');
+                sidebar.inert = false;
+                closeSidebarBtn.focus();
+            }
+        } else {
+            sidebar.classList.toggle('collapsed');
+        }
+    });
+    closeSidebarBtn.addEventListener('click', closeSidebar);
+    scrim.addEventListener('click', closeSidebar);
+    sidebar.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && innerWidth <= 768) closeSidebar();
+    });
 
     // New Chat
     newChatBtn.addEventListener('click', () => createNewChat());
@@ -120,13 +141,19 @@ function initEventListeners() {
     tabMemoryBtn.addEventListener('click', () => switchTab('memory'));
     tabDocsBtn.addEventListener('click', () => switchTab('docs'));
 
-    headerMemoryBtn.addEventListener('click', () => switchTab('memory'));
-    headerKnowledgeBtn.addEventListener('click', () => switchTab('docs'));
+    headerMemoryBtn.addEventListener('click', () => {
+        sidebar.classList.remove('collapsed');
+        switchTab('memory');
+    });
+    headerKnowledgeBtn.addEventListener('click', () => {
+        sidebar.classList.remove('collapsed');
+        switchTab('docs');
+    });
 
     // Chat input handling
     chatInput.addEventListener('input', handleChatInput);
     chatInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault();
             sendMessage();
         }
@@ -134,13 +161,26 @@ function initEventListeners() {
 
     sendBtn.addEventListener('click', () => sendMessage());
 
-    // Starter Prompt Cards
+    const mode = document.getElementById('answerMode');
+    const updateModeHint = () => {
+        const documentsMode = mode.value === 'documents';
+        chatInput.placeholder = documentsMode ? 'Ask your documents…' : 'Message Zabum…';
+        document.getElementById('modeHint').textContent = documentsMode
+            ? 'Document mode quotes passages from your uploads.'
+            : 'General AI responses may need verification.';
+    };
+    mode.addEventListener('change', updateModeHint);
+    updateModeHint();
+
+    // Starter prompts are editable before sending.
     document.querySelectorAll('.starter-card').forEach(card => {
         card.addEventListener('click', () => {
             const prompt = card.getAttribute('data-prompt');
+            mode.value = card.dataset.mode;
+            updateModeHint();
             chatInput.value = prompt;
             handleChatInput();
-            sendMessage();
+            chatInput.focus();
         });
     });
 
@@ -329,7 +369,7 @@ async function selectConversation(convId) {
     try {
         const res = await fetch(`${API_BASE}/api/conversations/${convId}`);
         const data = await res.json();
-        renderMessages(data.messages || []);
+        if (currentConversationId === convId) renderMessages(data.messages || []);
     } catch (e) {
         console.error('Failed to load messages for conversation:', e);
     }
@@ -425,7 +465,9 @@ function appendMessageElement(msg) {
 
     const avatar = document.createElement('div');
     avatar.className = 'message-avatar';
-    avatar.textContent = msg.role === 'assistant' ? 'Z' : 'Y';
+    avatar.textContent = 'Z';
+    avatar.setAttribute('aria-hidden', 'true');
+    row.setAttribute('aria-label', msg.role === 'assistant' ? 'Zabum' : 'You');
 
     const contentWrapper = document.createElement('div');
     contentWrapper.className = 'message-content-wrapper';
@@ -784,6 +826,7 @@ async function handleFileUpload(file, isModal = false) {
         const res = await new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('POST', `${API_BASE}/api/documents/upload`);
+            xhr.setRequestHeader('X-Zabum-Upload', '1');
             xhr.upload.onprogress = e => { if (e.lengthComputable) meter.value = e.loaded / e.total * 100; };
             xhr.upload.onload = () => { meter.removeAttribute('value'); readiness.textContent = 'Extracting and indexing. This document is not ready yet…'; };
             xhr.onload = () => resolve({ok:xhr.status >= 200 && xhr.status < 300, json:async () => JSON.parse(xhr.responseText)});
@@ -1038,8 +1081,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 document.addEventListener('DOMContentLoaded',()=>{
     const syncSidebar=()=>{
         const mobile=innerWidth<=768, open=sidebar.classList.contains('open');
-        sidebar.inert=mobile&&!open;
-        document.getElementById('toggleSidebarBtn').setAttribute('aria-expanded',String(!mobile||open));
+        const expanded = mobile ? open : !sidebar.classList.contains('collapsed');
+        sidebar.inert = !expanded;
+        document.getElementById('toggleSidebarBtn').setAttribute('aria-expanded',String(expanded));
     };
     new MutationObserver(syncSidebar).observe(sidebar,{attributes:true,attributeFilter:['class']});
     window.addEventListener('resize',syncSidebar);syncSidebar();

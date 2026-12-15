@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 venv/
+.venv/
 env/
 ENV/
 build/
@@ -38,8 +39,11 @@ instance/
 *.sqlite3
 
 # Storage
-storage/uploads/*
-storage/thumbnails/*
+/storage/*
+!/storage/uploads/
+!/storage/thumbnails/
+/storage/uploads/*
+/storage/thumbnails/*
 !storage/uploads/.gitkeep
 !storage/thumbnails/.gitkeep
 
@@ -83,3 +87,11 @@ package-lock.json
 !.env.example
 
 /tests/screenshots/
+
+# Keep local credentials and encrypted key material out of Git.
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json

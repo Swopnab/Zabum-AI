@@ -19,11 +19,40 @@ from services.rag_service import RAGService
 class ApplicationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.app = create_app({'TESTING':True,'DB_PATH':str(Path(self.temp.name)/'test.db')})
+        self.app = create_app({
+            'TESTING': True,
+            'DB_PATH': str(Path(self.temp.name) / 'test.db'),
+            'UPLOAD_FOLDER': str(Path(self.temp.name) / 'uploads'),
+        })
         self.client = self.app.test_client()
     def tearDown(self): self.temp.cleanup()
     def upload(self,text,name='notes.txt'):
-        return self.client.post('/api/documents/upload',data={'file':(io.BytesIO(text),name)})
+        return self.client.post('/api/documents/upload', data={'file': (io.BytesIO(text), name)},
+                                headers={'X-Zabum-Upload': '1'})
+    def test_private_responses_and_cross_origin_upload_boundary(self):
+        response = self.client.get('/api/conversations')
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
+        self.assertEqual(self.client.get('/api/conversations', headers={'Sec-Fetch-Site': 'cross-site'}).status_code, 403)
+        response = self.client.post('/api/documents/upload', data={'file': (io.BytesIO(b'notes'), 'notes.txt')})
+        self.assertEqual(response.status_code, 403)
+        upload = self.upload(b'Private fictional notes.')
+        self.assertEqual(upload.status_code, 201)
+        doc = upload.get_json()['document']
+        self.assertEqual(self.client.get('/storage/uploads/' + doc['filename']).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/documents/{doc['id']}/chunks").status_code, 200)
+
+    def test_provider_errors_keep_internal_details_out_of_responses(self):
+        with patch('routes.chat.get_ai_provider') as factory:
+            factory.return_value.chat.side_effect = RuntimeError('private-provider-details')
+            response = self.client.post('/api/chat', json={'message': 'Hello'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('could not complete this reply', response.get_data(as_text=True))
+        self.assertNotIn('private-provider-details', response.get_data(as_text=True))
+        with patch('routes.status.get_ai_provider') as factory:
+            factory.return_value.is_available.return_value = (False, 'private-provider-details')
+            response = self.client.get('/api/status')
+        self.assertNotIn('private-provider-details', response.get_data(as_text=True))
     def test_existing_chunks_are_indexed_when_search_schema_is_added(self):
         self.upload(b'Existing CyberSteer keyboard documentation.')
         with self.app.app_context():

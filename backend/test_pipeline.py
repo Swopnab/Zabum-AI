@@ -31,7 +31,7 @@ def test_pipeline():
     
     with open(test_image_path, 'rb') as f:
         files = {'image': ('test.png', f, 'image/png')}
-        response = requests.post(f"{base_url}/api/process", files=files)
+        response = requests.post(f"{base_url}/api/process", files=files, headers={"X-Zabum-Upload": "1"})
     
     print(f"   Status: {response.status_code}")
     if response.status_code == 201:

@@ -12,7 +12,7 @@ img.save('/tmp/quick_test.png')
 # Test upload
 with open('/tmp/quick_test.png', 'rb') as f:
     files = {'image': ('test.png', f, 'image/png')}
-    response = requests.post('http://localhost:5001/api/process', files=files, timeout=120)
+    response = requests.post('http://localhost:5001/api/process', files=files, headers={"X-Zabum-Upload": "1"}, timeout=120)
 
 print(f"Status: {response.status_code}")
 print(f"Response: {response.json()}")

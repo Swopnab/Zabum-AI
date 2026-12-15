@@ -1,3 +1,4 @@
+import os
 """Short-lived, transactional SQLite connections with foreign-key enforcement."""
 import sqlite3
 from datetime import datetime, timezone
@@ -9,7 +10,13 @@ from config import DB_PATH
 @contextmanager
 def connection():
     path = Path(current_app.config.get('DB_PATH', DB_PATH) if has_app_context() else DB_PATH)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        os.close(fd)
     db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')

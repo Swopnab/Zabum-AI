@@ -3,11 +3,11 @@ Documents API Route - Knowledge Base Ingestion and Management
 Handles screenshot uploads, OCR processing, text file ingestion, and RAG chunk inspection.
 """
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, current_app, request, jsonify
 import os
 import uuid
 from werkzeug.utils import secure_filename
-from config import UPLOAD_FOLDER, ALLOWED_EXTENSIONS
+from config import ALLOWED_EXTENSIONS
 from models.document import DocumentModel, DocumentChunkModel
 from services.rag_service import get_rag_service
 from services.ocr_service import OCRUnavailableError
@@ -37,9 +37,12 @@ def upload_document():
         orig_name = secure_filename(file.filename) or file.filename
         ext = orig_name.rsplit(".", 1)[-1].lower() if "." in orig_name else ""
         unique_name = f"{uuid.uuid4().hex}.{ext}"
-        filepath = os.path.join(str(UPLOAD_FOLDER), unique_name)
+        filepath = os.path.join(current_app.config["UPLOAD_FOLDER"], unique_name)
         
-        file.save(filepath)
+        # Limit new raw files to the account running the local workspace.
+        fd = os.open(filepath, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "wb") as destination:
+            file.save(destination)
 
         # Process with RAG service (OCR if image, text extraction, chunking, embedding)
         rag_service = get_rag_service()
@@ -103,7 +106,7 @@ def delete_document(doc_id):
 
     # Remove file from disk if present
     try:
-        fpath = os.path.join(str(UPLOAD_FOLDER), doc["filename"])
+        fpath = os.path.join(current_app.config["UPLOAD_FOLDER"], doc["filename"])
         if os.path.exists(fpath):
             os.remove(fpath)
     except Exception:

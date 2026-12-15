@@ -14,9 +14,9 @@ THUMBNAIL_FOLDER = STORAGE_DIR / "thumbnails"
 DB_PATH = STORAGE_DIR / "zabum.db"
 
 # Ensure directories exist
-STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
-THUMBNAIL_FOLDER.mkdir(parents=True, exist_ok=True)
+STORAGE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+UPLOAD_FOLDER.mkdir(mode=0o700, parents=True, exist_ok=True)
+THUMBNAIL_FOLDER.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 # AI / Ollama Configuration
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")

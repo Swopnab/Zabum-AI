@@ -121,9 +121,11 @@ def chat():
                 assistant_reply = "**Insufficient document evidence**\n\nI could not find a supporting passage in your indexed documents. Try a more specific question or upload a relevant document. I have not used general model knowledge to fill the gap."
         else:
             assistant_reply = "**General model response · not document-verified**\n\n" + ai_provider.chat(llm_messages)
-    except Exception as e:
-        error_msg = str(e)
-        assistant_reply = f"⚠️ **Zabum AI encountered an issue:**\n\n{error_msg}\n\n*If Ollama is not running, start it with `ollama serve` and ensure model `llama3.2` is pulled.*"
+    except Exception:
+        assistant_reply = (
+            "**Zabum could not complete this reply.**\n\n"
+            "Check that your local model is running, then try again."
+        )
 
     # 8. Save assistant reply to database
     assistant_msg_record = MessageModel.create(

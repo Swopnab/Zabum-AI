@@ -33,7 +33,7 @@ zabum-ai/
 
 ## Tech Stack
 
-- Backend: Python 3, Flask, Flask-CORS, Werkzeug
+- Backend: Python 3, Flask, Werkzeug
 - Frontend: HTML5, CSS3, JavaScript (ES6+)
 - Database: SQLite 3
 - LLM Inference: Ollama (`llama3.2`)
@@ -80,7 +80,7 @@ python app.py
 - `POST /api/memories`: Manually add a memory.
 - `PUT /api/memories/<id>`: Edit a memory.
 - `DELETE /api/memories/<id>`: Delete a memory.
-- `POST /api/documents/upload`: Upload and index a screenshot or document.
+- `POST /api/documents/upload`: Upload and index a screenshot or document. Include the `X-Zabum-Upload: 1` header for multipart uploads.
 - `GET /api/documents`: List indexed documents.
 - `GET /api/documents/<id>/chunks`: View chunks for a document.
 - `DELETE /api/documents/<id>`: Delete a document and its chunks.
@@ -110,7 +110,7 @@ SQLite FTS5/BM25 selects at most 100 lexical candidates for token-overlap/option
 
 The checked-in synthetic evaluation compares recall@4, reciprocal rank, unrelated-query results, and p50/p95 retrieval time at 1,000 and 10,000 chunks. These simple fixtures do not establish answer grounding or OCR accuracy. For a meaningful next evaluation, use held-out real documents/questions and manually verified screenshot transcriptions; report answer support and OCR word error rate separately.
 
-The server binds to localhost with debug disabled by default. Storage defaults to `storage/`; `ZABUM_STORAGE_DIR` selects another local directory. This remains a single-user local application. Back up an existing database before changing schemas. Tests use isolated temporary storage and require no running Ollama instance.
+The server binds to localhost with debugging disabled. Storage defaults to `storage/`; `ZABUM_STORAGE_DIR` selects another local directory. This remains a single-user local application. Back up an existing database before changing schemas. Tests use isolated temporary storage and require no running Ollama instance.
 
 ## Review release
 
@@ -119,3 +119,11 @@ See [setup, architecture, data recovery, evaluation definitions, and limitations
 ## Published interface — October 28, 2026
 
 [Open the website](https://swopnab.github.io/Zabum-AI/). Only the static showcase is public. The document/chat API and personal storage stay local. See GitHub Actions for release checks and deployment status.
+
+## Chat interface and privacy
+
+The chat uses a collapsible conversation sidebar, a centered thread, and one composer for uploads and answer mode. Memory controls live in the Memory tab.
+
+Chat, document passages, and memory responses are served with cache storage disabled. The localhost API rejects cross-origin browser requests, and the browser cannot retrieve raw files through the old uploads URL. New database and upload files receive owner-only permissions on systems that support them. Provider errors shown in chat or status omit internal connection details. The public Pages build includes only the showcase and its fictional-data screenshot.
+
+Local data is stored in SQLite and files on disk. Use this as a single-user workspace on a trusted device. Keep credentials in environment variables and personal files in the configured storage directory.

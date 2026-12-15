@@ -15,7 +15,10 @@ with tempfile.TemporaryDirectory() as folder:
     client=app.test_client()
     import io
     for doc in fixture['documents']:
-        client.post('/api/documents/upload',data={'file':(io.BytesIO(doc['text'].encode()),doc['name'])})
+        response = client.post('/api/documents/upload', data={'file': (io.BytesIO(doc['text'].encode()), doc['name'])},
+                               headers={'X-Zabum-Upload': '1'})
+        if response.status_code != 201:
+            raise RuntimeError('Could not index the synthetic evaluation document')
     times=[];rows=[]
     with app.app_context():
         for case in queries:

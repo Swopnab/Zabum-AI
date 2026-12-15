@@ -21,15 +21,39 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 def create_app(test_config=None):
     """Application factory for Zabum AI Flask backend"""
     app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
+
     @app.before_request
     def local_boundary():
         if request.host.split(':')[0] not in ('localhost', '127.0.0.1'):
             return jsonify({'error': 'This workspace is localhost-only'}), 403
-        if request.is_json and request.method in ('POST','PUT','PATCH') and not isinstance(request.get_json(silent=True), dict):
-            return jsonify({'error':'Send a valid JSON object'}), 400
-        origin = request.headers.get('Origin')
-        if origin and origin != request.host_url.rstrip('/'):
-            return jsonify({'error': 'Cross-origin access is disabled'}), 403
+        origin = request.headers.get("Origin")
+        fetch_site = request.headers.get("Sec-Fetch-Site")
+        if request.path.startswith("/api/") and (
+            (origin and origin != request.host_url.rstrip("/"))
+            or (fetch_site and fetch_site not in ("same-origin", "none"))
+        ):
+            return jsonify({"error": "Cross-origin access is disabled"}), 403
+        if request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH"):
+            if request.endpoint == "documents.upload_document":
+                if request.headers.get("X-Zabum-Upload") != "1":
+                    return jsonify({"error": "Upload must come from the local workspace"}), 403
+            elif not request.is_json or not isinstance(request.get_json(silent=True), dict):
+                return jsonify({"error": "Send a valid JSON object"}), 400
+
+    @app.after_request
+    def privacy_headers(response):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
+            "form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+        )
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        if not request.path.startswith("/showcase/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     # Configuration
     app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
@@ -40,6 +64,7 @@ def create_app(test_config=None):
     app.config["DB_PATH"] = str(DB_PATH)
     if test_config:
         app.config.update(test_config)
+    Path(app.config["UPLOAD_FOLDER"]).mkdir(mode=0o700, parents=True, exist_ok=True)
     with app.app_context():
         init_db()
 
@@ -63,11 +88,6 @@ def create_app(test_config=None):
     @app.route('/showcase/<path:filename>')
     def showcase_file(filename):
         return send_from_directory(FRONTEND_DIR.parent / 'showcase', filename)
-
-    # Serve uploaded files if requested
-    @app.route("/storage/uploads/<path:filename>")
-    def serve_upload(filename):
-        return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
 
     # Global Error Handlers
     @app.errorhandler(404)
@@ -94,4 +114,4 @@ if __name__ == "__main__":
     print(f"🚀 Server running on http://localhost:{port}")
     print(f"🌐 Chat App available at http://localhost:{port}/app")
     print("=" * 60)
-    app.run(debug=os.getenv("FLASK_DEBUG") == "1", host="127.0.0.1", port=port)
+    app.run(debug=False, host="127.0.0.1", port=port)

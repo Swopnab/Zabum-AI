@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zabum AI</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/guest.js" defer></script>
+</head>
+<body class="guest-chat">
+    <main class="chat-main">
+        <header class="chat-header">
+            <div class="brand-container">
+                <span class="brand-icon" aria-hidden="true">Z</span>
+                <h1 class="brand-title">Zabum AI</h1>
+            </div>
+            <button type="button" class="btn-header-action" id="newChat">New chat</button>
+        </header>
+        <div class="messages-container" id="thread">
+            <div class="welcome-screen" id="welcome">
+                <h2 class="welcome-title">What are you working on?</h2>
+                <p class="welcome-subtitle">Start a conversation with Zabum.</p>
+            </div>
+            <div class="messages-feed" id="messages" role="log" aria-label="Conversation"></div>
+        </div>
+        <div class="chat-input-wrapper">
+            <p id="feedback" class="input-footer-hint" role="status"></p>
+            <form class="chat-input-bar" id="composer">
+                <label class="sr-only" for="prompt">Message</label>
+                <textarea id="prompt" class="chat-textarea" placeholder="Message Zabum…" rows="2" maxlength="3000" required></textarea>
+                <div class="composer-tools"><button class="btn-primary btn-guest-send" id="send" type="submit">Send</button></div>
+            </form>
+            <p class="input-footer-hint">Chat history is cleared when you reload.</p>
+        </div>
+    </main>
+</body>
+</html>

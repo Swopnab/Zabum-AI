@@ -1,6 +1,6 @@
 # Publication note
 
-Approved changes are merged into `main`, and the static interface is published on GitHub Pages: https://swopnab.github.io/Zabum-AI/. Only the static showcase is public. The document/chat API and personal storage stay local.
+This review describes the original localhost release. See [Cloudflare setup](CLOUDFLARE.md) for the separate guest chat service.
 
 The review below records pre-publication validation and its remaining limits.
 

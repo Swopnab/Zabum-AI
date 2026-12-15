@@ -116,14 +116,14 @@ The server binds to localhost with debugging disabled. Storage defaults to `stor
 
 See [setup, architecture, data recovery, evaluation definitions, and limitations](docs/RELEASE_REVIEW.md) and [UI provenance](docs/UI_REUSE.md). The local app now offers document passages with clickable source locations and general AI chat as separate modes. Suggested memories require approval. The working service remains localhost-only; the static showcase is available at `/showcase/`.
 
-## Published interface — October 28, 2026
+## Public guest chat
 
-[Open the website](https://swopnab.github.io/Zabum-AI/). Only the static showcase is public. The document/chat API and personal storage stay local. See GitHub Actions for release checks and deployment status.
+The separate guest app can run behind Cloudflare Tunnel with server-side Ollama. Visitors get general chat in their browser. Personal conversations, uploads, and memories are available through the localhost workspace. See [Cloudflare subdomain and Ollama setup](docs/CLOUDFLARE.md).
 
 ## Chat interface and privacy
 
 The chat uses a collapsible conversation sidebar, a centered thread, and one composer for uploads and answer mode. Memory controls live in the Memory tab.
 
-Chat, document passages, and memory responses are served with cache storage disabled. The localhost API rejects cross-origin browser requests, and the browser cannot retrieve raw files through the old uploads URL. New database and upload files receive owner-only permissions on systems that support them. Provider errors shown in chat or status omit internal connection details. The public Pages build includes only the showcase and its fictional-data screenshot.
+Chat, document passages, and memory responses are served with cache storage disabled. The localhost API rejects cross-origin browser requests, and the browser cannot retrieve raw files through the old uploads URL. New database and upload files receive owner-only permissions on systems that support them. Provider errors shown in chat or status omit internal connection details. The guest service runs separately from the personal workspace.
 
 Local data is stored in SQLite and files on disk. Use this as a single-user workspace on a trusted device. Keep credentials in environment variables and personal files in the configured storage directory.
